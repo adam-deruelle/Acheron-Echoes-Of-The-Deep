@@ -12,7 +12,7 @@ namespace Acheron.Enigmes.Piano
     ///   2. La résistance et le voyant s'affichent en conséquence.
     ///   3. Le joueur VR joue des notes : chaque bonne note fait avancer la séquence,
     ///      une mauvaise note la remet à zéro (flash rouge + buzzer).
-    ///   4. Séquence complète → manche réussie. Après la dernière manche → la porte s'ouvre.
+    ///   4. Séquence complète → manche réussie. Après la dernière manche → OnReussite (ouvre le coffre-fort).
     ///
     /// Pour brancher d'autres effets (sons, particules, autres salles...), utiliser les UnityEvents
     /// dans l'Inspector : OnNoteJouee, OnErreur, OnMancheReussie, OnReussite.
@@ -23,7 +23,7 @@ namespace Acheron.Enigmes.Piano
         [Tooltip("Le tableau des 28 séquences (ScriptableObject)")]
         [SerializeField] private DonneesEnigmePiano donnees;
 
-        [Tooltip("Nombre de manches à réussir d'affilée pour ouvrir la porte")]
+        [Tooltip("Nombre de manches à réussir d'affilée pour réussir l'énigme")]
         [Min(1)]
         [SerializeField] private int nombreDeManches = 1;
 
@@ -31,7 +31,6 @@ namespace Acheron.Enigmes.Piano
         [SerializeField] private TouchePiano[] touches = new TouchePiano[0];
         [SerializeField] private AffichageResistance affichageResistance;
         [SerializeField] private VoyantLumineux voyant;
-        [SerializeField] private PorteSortie porte;
 
         [Header("Sons")]
         [Tooltip("Source audio pour le buzzer d'erreur et le son de réussite")]
@@ -190,7 +189,6 @@ namespace Acheron.Enigmes.Piano
                 // Dernière manche : énigme résolue !
                 EstResolue = true;
                 JouerSon(GenerateurSon.Reussite());
-                if (porte != null) porte.Ouvrir();
                 OnReussite.Invoke();
                 Debug.Log("[Énigme Piano] Énigme résolue !");
             }
