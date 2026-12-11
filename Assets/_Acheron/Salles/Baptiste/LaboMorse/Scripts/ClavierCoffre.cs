@@ -1,14 +1,22 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.Text;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
+using UnityEngine.InputSystem;
 
 namespace Acheron.Enigmes.Labo
 {
     /// <summary>
-    /// Le pavé numérique du coffre : le joueur tape le code ASCII lu sur les lampes
-    /// (GEII -> 71 69 73 73 -> "71697373") puis valide.
+    /// Le clavier électronique intégré à la porte du coffre : le joueur tape le code ASCII
+    /// lu sur les lampes (GEII -> 71 69 73 73 -> "71697373") puis valide.
+    ///
+    /// Retours visuels et sonores, comme un vrai clavier de coffre :
+    ///   - écran LCD rétroéclairé qui affiche la saisie,
+    ///   - voyant rouge allumé tant que c'est verrouillé (il clignote en cas d'erreur),
+    ///   - voyant vert qui s'allume quand le code est bon,
+    ///   - bip à chaque touche, buzzer si le code est faux.
     ///
     /// Le code attendu n'est pas écrit en dur : il est demandé au GestionnaireEnigmeMorse,
     /// donc changer le mot secret change le code du coffre sans toucher à ce script.
@@ -33,12 +41,25 @@ namespace Acheron.Enigmes.Labo
         [Tooltip("Le coffre à ouvrir quand le code est bon")]
         [SerializeField] private CoffreFort coffre;
 
+        [Header("Voyants")]
+        [Tooltip("Voyant rouge : allumé tant que le coffre est verrouillé")]
+        [SerializeField] private Renderer voyantRouge;
+
+        [Tooltip("Voyant vert : s'allume quand le code est bon")]
+        [SerializeField] private Renderer voyantVert;
+
         [Header("Réglages")]
         [Tooltip("Valider automatiquement dès que la saisie atteint la longueur du code")]
         [SerializeField] private bool validationAutomatique = true;
 
         [Tooltip("Durée d'affichage du message d'erreur avant remise à zéro")]
         [SerializeField] private float dureeMessageErreur = 1.2f;
+
+        [Header("Tests sur PC")]
+        [Tooltip("Dans l'éditeur uniquement : taper le code au clavier du PC pendant le mode Play " +
+                 "(chiffres du haut ou pavé numérique, Retour arrière = C, Entrée = OK). " +
+                 "Sans effet dans le jeu compilé.")]
+        [SerializeField] private bool clavierPCDansEditeur = true;
 
         [Header("Événements")]
         [Tooltip("Code juste : le coffre s'ouvre")]
@@ -56,10 +77,21 @@ namespace Acheron.Enigmes.Labo
         private readonly StringBuilder saisie = new StringBuilder();
         private AudioSource source;
         private bool blocage;
+        private Material matRouge, matVert;
+        private readonly Dictionary<string, ToucheClavier> touchesParValeur = new Dictionary<string, ToucheClavier>();
+        private Keyboard clavierEcoute;
 
-        private static readonly Color CouleurNormale = new Color(0.45f, 1f, 0.6f);
-        private static readonly Color CouleurErreur = new Color(1f, 0.25f, 0.2f);
-        private static readonly Color CouleurReussite = new Color(0.55f, 1f, 0.45f);
+        private static readonly Key[] ChiffresHaut =
+            { Key.Digit0, Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5, Key.Digit6, Key.Digit7, Key.Digit8, Key.Digit9 };
+        private static readonly Key[] ChiffresPave =
+            { Key.Numpad0, Key.Numpad1, Key.Numpad2, Key.Numpad3, Key.Numpad4, Key.Numpad5, Key.Numpad6, Key.Numpad7, Key.Numpad8, Key.Numpad9 };
+
+        private static readonly int IdCouleurEmission = Shader.PropertyToID("_EmissionColor");
+        private static readonly Color CouleurNormale = new Color(0.55f, 1f, 0.65f);
+        private static readonly Color CouleurErreur = new Color(1f, 0.28f, 0.2f);
+        private static readonly Color CouleurReussite = new Color(0.6f, 1f, 0.5f);
+        private static readonly Color LumiereRouge = new Color(1f, 0.1f, 0.06f) * 3f;
+        private static readonly Color LumiereVerte = new Color(0.15f, 1f, 0.3f) * 3f;
 
         private void Awake()
         {
@@ -68,6 +100,64 @@ namespace Acheron.Enigmes.Labo
             source.spatialBlend = 1f;
             source.minDistance = 1f;
             source.maxDistance = 15f;
+
+            if (voyantRouge != null) { matRouge = voyantRouge.material; matRouge.EnableKeyword("_EMISSION"); }
+            if (voyantVert != null) { matVert = voyantVert.material; matVert.EnableKeyword("_EMISSION"); }
+
+            foreach (ToucheClavier touche in touches)
+            {
+                if (touche != null) touchesParValeur[touche.Valeur.ToUpperInvariant()] = touche;
+            }
+        }
+
+        private void Update()
+        {
+            if (!clavierPCDansEditeur || !Application.isEditor) return;
+
+            Keyboard clavierPC = Keyboard.current;
+            if (clavierPC == null) return;
+
+            // Écoute aussi les caractères tapés (utile en AZERTY avec Maj, ou pour une saisie simulée)
+            if (clavierEcoute != clavierPC)
+            {
+                if (clavierEcoute != null) clavierEcoute.onTextInput -= QuandCaractere;
+                clavierEcoute = clavierPC;
+                clavierEcoute.onTextInput += QuandCaractere;
+            }
+
+            for (int i = 0; i < 10; i++)
+            {
+                if (clavierPC[ChiffresHaut[i]].wasPressedThisFrame || clavierPC[ChiffresPave[i]].wasPressedThisFrame)
+                {
+                    Simuler(i.ToString());
+                }
+            }
+
+            if (clavierPC.backspaceKey.wasPressedThisFrame || clavierPC.deleteKey.wasPressedThisFrame) Simuler("C");
+            if (clavierPC.enterKey.wasPressedThisFrame || clavierPC.numpadEnterKey.wasPressedThisFrame) Simuler("V");
+        }
+
+        private void QuandCaractere(char caractere)
+        {
+            if (caractere >= '0' && caractere <= '9') Simuler(caractere.ToString());
+        }
+
+        private void OnDestroy()
+        {
+            if (clavierEcoute != null) clavierEcoute.onTextInput -= QuandCaractere;
+        }
+
+        /// <summary>Appuie sur la touche correspondante du clavier du coffre (animation + bip compris).</summary>
+        private void Simuler(string valeur)
+        {
+            if (touchesParValeur.TryGetValue(valeur, out ToucheClavier touche) && touche != null)
+            {
+                touche.AppuyerBrievement();   // passe par l'événement de la touche -> RecevoirTouche
+            }
+            else
+            {
+                RecevoirTouche(valeur);
+            }
         }
 
         private void OnEnable()
@@ -88,6 +178,7 @@ namespace Acheron.Enigmes.Labo
 
         private void Start()
         {
+            AllumerVoyants(true, false);
             RafraichirEcran(CouleurNormale);
             if (enigme == null)
             {
@@ -129,9 +220,11 @@ namespace Acheron.Enigmes.Labo
             if (saisie.ToString() == CodeAttendu)
             {
                 EstDeverrouille = true;
+                AllumerVoyants(false, true);
+
                 if (ecran != null)
                 {
-                    ecran.text = "- OUVERT -";
+                    ecran.text = "OUVERT";
                     ecran.color = CouleurReussite;
                 }
 
@@ -157,33 +250,40 @@ namespace Acheron.Enigmes.Labo
                 ecran.color = CouleurErreur;
             }
 
-            // Petit clignotement rouge
+            // L'écran et le voyant rouge clignotent ensemble
             float fin = Time.time + dureeMessageErreur;
             bool visible = true;
             while (Time.time < fin)
             {
                 if (ecran != null) ecran.enabled = visible;
+                AllumerVoyants(visible, false);
                 visible = !visible;
                 yield return new WaitForSeconds(0.15f);
             }
 
             if (ecran != null) ecran.enabled = true;
+            AllumerVoyants(true, false);
             saisie.Clear();
             RafraichirEcran(CouleurNormale);
             blocage = false;
         }
 
+        private void AllumerVoyants(bool rouge, bool vert)
+        {
+            if (matRouge != null) matRouge.SetColor(IdCouleurEmission, rouge ? LumiereRouge : Color.black);
+            if (matVert != null) matVert.SetColor(IdCouleurEmission, vert ? LumiereVerte : Color.black);
+        }
+
+        /// <summary>Affiche la saisie : chiffres tapés puis tirets bas pour les cases restantes.</summary>
         private void RafraichirEcran(Color couleur)
         {
             if (ecran == null) return;
 
             int longueur = Mathf.Max(1, CodeAttendu.Length);
             StringBuilder affichage = new StringBuilder();
-
             for (int i = 0; i < longueur; i++)
             {
                 affichage.Append(i < saisie.Length ? saisie[i] : '_');
-                if (i < longueur - 1) affichage.Append(' ');
             }
 
             ecran.text = affichage.ToString();
@@ -201,6 +301,20 @@ namespace Acheron.Enigmes.Labo
 
             saisie.Clear();
             saisie.Append(CodeAttendu);
+            Valider();
+        }
+
+        [ContextMenu("Test : saisir un faux code")]
+        private void TestFauxCode()
+        {
+            if (!Application.isPlaying)
+            {
+                Debug.LogWarning("Lance le mode Play pour tester le clavier.");
+                return;
+            }
+
+            saisie.Clear();
+            saisie.Append("12345678");
             Valider();
         }
     }

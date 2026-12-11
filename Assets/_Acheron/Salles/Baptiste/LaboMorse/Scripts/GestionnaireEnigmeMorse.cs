@@ -12,7 +12,7 @@ namespace Acheron.Enigmes.Labo
     ///   1. Le mot secret ("GEII") est traduit en morse : --. / . / .. / ..
     ///   2. Chaque symbole est attribué à UNE lampe, dans l'ordre : il faut donc
     ///      autant de lampes que de symboles (GEII = 8 symboles = 8 lampes).
-    ///   3. Les lampes s'allument l'une après l'autre : 0,5 s = court, 1,5 s = long.
+    ///   3. Les lampes s'allument l'une après l'autre : 0,5 s = court, 2 s = long.
     ///      Une pause plus longue sépare les lettres (les lampes sont aussi groupées
     ///      physiquement par lettre sur le panneau).
     ///   4. La séquence tourne en boucle jusqu'à ce que le coffre soit ouvert.
@@ -37,16 +37,16 @@ namespace Acheron.Enigmes.Labo
         [SerializeField] private float dureeCourt = 0.5f;
 
         [Tooltip("Durée d'un éclat long (un trait)")]
-        [SerializeField] private float dureeLong = 1.5f;
+        [SerializeField] private float dureeLong = 2.0f;
 
         [Tooltip("Silence entre deux symboles d'une même lettre")]
-        [SerializeField] private float pauseEntreSymboles = 0.45f;
+        [SerializeField] private float pauseEntreSymboles = 0.7f;
 
         [Tooltip("Silence entre deux lettres")]
-        [SerializeField] private float pauseEntreLettres = 1.6f;
+        [SerializeField] private float pauseEntreLettres = 2.2f;
 
         [Tooltip("Silence avant que la séquence ne recommence")]
-        [SerializeField] private float pauseAvantRepetition = 4f;
+        [SerializeField] private float pauseAvantRepetition = 5f;
 
         [Header("Comportement")]
         [Tooltip("Démarrer la séquence dès le lancement de la scène")]
