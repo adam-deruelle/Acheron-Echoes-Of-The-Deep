@@ -830,6 +830,10 @@ PrefabInstance:
       propertyPath: m_Mesh
       value: 
       objectReference: {fileID: 1633954530}
+    - target: {fileID: 925513743847970358, guid: 2572703ff271b3c468f447b7e617d624, type: 3}
+      propertyPath: m_VersionIndex
+      value: 40
+      objectReference: {fileID: 0}
     - target: {fileID: 1269055225716610021, guid: 2572703ff271b3c468f447b7e617d624, type: 3}
       propertyPath: m_Mesh
       value: 
