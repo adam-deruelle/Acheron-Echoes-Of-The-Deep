@@ -424,7 +424,7 @@ PrefabInstance:
       objectReference: {fileID: 766435179}
     - target: {fileID: 1179640952543355112, guid: 6c38ec3c83ebd014d8c93340d0894bca, type: 3}
       propertyPath: m_VersionIndex
-      value: 112
+      value: 115
       objectReference: {fileID: 0}
     - target: {fileID: 1182625590517429572, guid: 6c38ec3c83ebd014d8c93340d0894bca, type: 3}
       propertyPath: valeurMax
@@ -791,6 +791,9 @@ PrefabInstance:
       insertIndex: -1
       addedObject: {fileID: 0}
     - targetCorrespondingSourceObject: {fileID: 6862808768215905214, guid: 6c38ec3c83ebd014d8c93340d0894bca, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 0}
+    - targetCorrespondingSourceObject: {fileID: 3875071546981152425, guid: 6c38ec3c83ebd014d8c93340d0894bca, type: 3}
       insertIndex: -1
       addedObject: {fileID: 0}
   m_SourcePrefab: {fileID: 100100000, guid: 6c38ec3c83ebd014d8c93340d0894bca, type: 3}
