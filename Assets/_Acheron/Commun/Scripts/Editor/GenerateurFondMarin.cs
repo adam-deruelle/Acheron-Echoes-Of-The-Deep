@@ -21,6 +21,9 @@ public static class GenerateurFondMarin
     // ---- Reperes de la scene (m) ----
     static readonly Vector2 Centre = new Vector2(5.5f, 16f);
     static readonly Vector2 SallePiano = new Vector2(15f, 16f), SalleCentrale = new Vector2(-4.06f, 16.2f);
+    static readonly Vector2 SalleTuto = new Vector2(4.14f, 1.24f), SalleLabo = new Vector2(-23.27f, 16.22f);
+    // Aile ouest du tuto (passage + grille d'aeration), hors de l'hexagone.
+    static readonly Vector2 PassageTutoA = new Vector2(-8.5f, -3f), PassageTutoB = new Vector2(-8.5f, 10f);
     const float RayonSalle = 10.3f;
     // Fenetre (nord-ouest) et hublot (nord-est) de la salle du piano : position et direction de sortie.
     static readonly Vector2 Fenetre = new Vector2(10.94f, 23.10f), DirFenetre = new Vector2(-0.5f, 0.866f);
@@ -91,9 +94,11 @@ public static class GenerateurFondMarin
         return Vector2.Distance(p, a + ab * Mathf.Clamp01(Vector2.Dot(p - a, ab) / ab.sqrMagnitude));
     }
 
-    static float DistSalles(Vector2 p) => Mathf.Min(
-        Mathf.Min(Vector2.Distance(p, SallePiano), Vector2.Distance(p, SalleCentrale)) - RayonSalle,
-        DistSegment(p, SallePiano, SalleCentrale) - 2f);
+    static float DistSalles(Vector2 p) => Mathf.Min(Mathf.Min(
+        Mathf.Min(Mathf.Min(Vector2.Distance(p, SallePiano), Vector2.Distance(p, SalleCentrale)),
+                  Mathf.Min(Vector2.Distance(p, SalleTuto), Vector2.Distance(p, SalleLabo))) - RayonSalle,
+        DistSegment(p, SallePiano, SalleCentrale) - 2f),
+        DistSegment(p, PassageTutoA, PassageTutoB) - 4.5f);
 
     static float DistReserves(Vector2 p) => Mathf.Min(DistSegment(p, LaboA, LaboB), DistSegment(p, FinaleA, FinaleB)) - 8f;
 
